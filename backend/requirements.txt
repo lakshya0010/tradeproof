@@ -9,3 +9,6 @@ pydantic-settings
 pytest
 httpx
 ruff
+yfinance
+pandas
+numpy
