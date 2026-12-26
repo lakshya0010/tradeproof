@@ -1,4 +1,4 @@
-# Proof — Strategy Stress-Test Lab (SPEC v1, LOCKED)
+# TradeProof — Strategy Stress-Test Lab (SPEC v1, LOCKED)
 
 **One line:** Upload or write a trading strategy → Proof tells you whether its results are real or luck, and how it behaves in a realistic market.
 
@@ -82,9 +82,17 @@ GET  /health
 {
   "name": "SMA cross",
   "universe": ["RELIANCE.NS"],
-  "entry": {"all": [{"gt": [{"sma": 20}, {"sma": 50}]}]},
-  "exit":  {"any": [{"lt": [{"sma": 20}, {"sma": 50}]}]},
-  "sizing": {"type": "fixed_fraction", "fraction": 0.1},
+  "entry": {"type": "group", "logic": "all", "rules": [
+    {"type": "compare", "op": "crosses_above",
+     "left":  {"kind": "indicator", "name": "sma", "period": 20},
+     "right": {"kind": "indicator", "name": "sma", "period": 50}}
+  ]},
+  "exit": {"type": "group", "logic": "all", "rules": [
+    {"type": "compare", "op": "crosses_below",
+     "left":  {"kind": "indicator", "name": "sma", "period": 20},
+     "right": {"kind": "indicator", "name": "sma", "period": 50}}
+  ]},
+  "sizing": {"fraction": 0.1},
   "risk": {"stop_loss_pct": 8}
 }
 ```
