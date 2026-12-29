@@ -3,6 +3,10 @@ import { QueryClient, QueryClientProvider, useQuery, useMutation } from "@tansta
 import { buildSpec, getBars, getSymbols, previewStrategy, type Cond } from "./api";
 import { CandleChart } from "./CandleChart";
 import { CondEditor } from "./CondEditor";
+import { runBacktest } from "./api";
+import { EquityChart } from "./EquityChart";
+import { MetricsPanel } from "./MetricsPanel";
+
 
 const queryClient = new QueryClient();
 
@@ -22,6 +26,9 @@ function Explorer() {
   const preview = useMutation({
     mutationFn: () => previewStrategy(buildSpec(symbol, entry, exit, fraction, stop), symbol),
   });
+  const backtest = useMutation({
+  mutationFn: () => runBacktest(buildSpec(symbol, entry, exit, fraction, stop)),
+});
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-6 max-w-6xl mx-auto">
@@ -47,6 +54,10 @@ function Explorer() {
             onClick={() => preview.mutate()}>
             Show signals
           </button>
+          <button className="bg-sky-600 hover:bg-sky-500 rounded px-4 py-2 font-semibold"
+            onClick={() => backtest.mutate()} disabled={backtest.isPending}>
+            {backtest.isPending ? "Running…" : "Run backtest"}
+          </button>
         </div>
         {preview.isError && <pre className="text-red-400 text-xs mt-2 whitespace-pre-wrap">{String(preview.error)}</pre>}
         {preview.data && <p className="text-sm text-slate-400 mt-2">
@@ -56,6 +67,13 @@ function Explorer() {
 
       {bars.isLoading && <p>Loading…</p>}
       {bars.data && <CandleChart bars={bars.data} preview={preview.data} />}
+      {backtest.isError && <pre className="text-red-400 text-xs whitespace-pre-wrap">{String(backtest.error)}</pre>}
+      {backtest.data && (
+        <>
+          <MetricsPanel r={backtest.data} />
+          <EquityChart equity={backtest.data.equity} benchmark={backtest.data.benchmark} />
+        </>
+      )}
     </div>
   );
 }

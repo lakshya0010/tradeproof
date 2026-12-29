@@ -47,3 +47,26 @@ export const previewStrategy = async (spec: unknown, symbol: string): Promise<Pr
   if (!r.ok) throw new Error(JSON.stringify(await r.json()));
   return r.json();
 };
+
+export type Metrics = {
+  total_return: number | null; cagr: number | null; ann_vol: number | null;
+  sharpe: number | null; max_drawdown: number | null; calmar: number | null;
+  trades: number; exposure: number | null; win_rate: number | null;
+  total_costs: number | null; turnover_per_year: number | null;
+};
+export type Point = { time: string; value: number };
+export type BacktestResult = {
+  metrics: Metrics;
+  benchmark_metrics: { total_return: number | null; cagr: number | null; sharpe: number | null; max_drawdown: number | null };
+  equity: Point[]; benchmark: Point[]; drawdown: Point[];
+  trades: { symbol: string; entry_date: string; exit_date: string; entry_px: number; exit_px: number; shares: number; pnl: number; cost: number; reason: string }[];
+};
+
+export const runBacktest = async (spec: unknown): Promise<BacktestResult> => {
+  const r = await fetch(`${API}/backtest`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ spec }),
+  });
+  if (!r.ok) throw new Error(JSON.stringify(await r.json()));
+  return r.json();
+};

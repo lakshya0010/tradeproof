@@ -14,7 +14,8 @@ from app.data.loader import load_ohlc
 from app.dsl.evaluate import collect_operands, eval_rule, eval_operand, generate_signals, label
 from app.dsl.schema import IndicatorOperand, StrategySpec
 from pydantic import BaseModel
-
+from pydantic import Field
+from app.engine.backtest import run_backtest
 
 
 app = FastAPI(title = "TradeProof")
@@ -33,6 +34,23 @@ def health():
 class PreviewRequest(BaseModel):
     spec: StrategySpec
     symbol: str
+
+
+
+class BacktestRequest(BaseModel):
+    spec: StrategySpec
+    start: dt.date = dt.date(2015, 1, 1)
+    capital: float = Field(1_000_000, gt=10_000, le=1_000_000_000)
+
+@app.post("/backtest")          
+def backtest(req: BacktestRequest, db: Session = Depends(get_db)):
+    unknown = [s for s in req.spec.universe if s not in SYMBOLS]
+    if unknown:
+        raise HTTPException(422, f"unknown symbols: {unknown}")
+    try:
+        return run_backtest(db, req.spec, req.start, req.capital)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 @app.post("/admin/ingest")
 def ingest_all():
