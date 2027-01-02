@@ -8,6 +8,7 @@ from app.dsl.schema import StrategySpec
 from app.engine.costs import CostModel
 from app.engine.kernel import simulate
 from app.engine.metrics import compute_metrics
+from typing import Callable
 
 WHY = np.array(["signal", "stop", "end"])
 
@@ -31,10 +32,15 @@ def _run_symbol(sym, df, entry, exit_, spec, costs, cap):
     return pd.Series(eq, index=idx), float((held > 0).mean()), trades
 
 def run_backtest(db: Session, spec: StrategySpec, start: dt.date, capital: float,
-                 costs: CostModel = CostModel()) -> dict:
+                 costs: CostModel = CostModel(), progress: Callable[[float,str], None] | None = None) -> dict:
+    progress = progress or (lambda pct, text: None)
+    progress(0.02, "Starting")
     cap = capital / len(spec.universe)
     sleeves, benches, trade_frames, exposures = {}, {}, [], []
-    for sym in spec.universe:
+    n = len(spec.universe)
+
+    for k,sym in enumerate(spec.universe):
+        progress(0.05 + 0.85 * k / n, f"Simulating {sym}")
         df = load_ohlc(db, sym)
         if df.empty:
             raise ValueError(f"no data for {sym}")
@@ -49,6 +55,8 @@ def run_backtest(db: Session, spec: StrategySpec, start: dt.date, capital: float
         sleeves[sym], exposures = eq, exposures + [expo]
         benches[sym] = df["close"] / df["close"].iloc[0] * cap
         trade_frames.append(trades)
+        
+    progress(0.92, "Computing metrics")
 
     equity = pd.DataFrame(sleeves).ffill().fillna(cap).sum(axis=1)
     bench = pd.DataFrame(benches).ffill().fillna(cap).sum(axis=1)
